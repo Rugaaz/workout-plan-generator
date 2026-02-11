@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout Plan Generator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <div class="orbs" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="orb"></div>
+      <div class="orb"></div>
+    </div>
+
+    <div class="card">
+      <div class="header">
+        <div class="brand">
+          <div class="logo"></div>
+          <div class="hgroup">
+            <h1>Workout Plan Generator</h1>
+            <p>Generate a weekly plan + effort targets (RIR/RPE), export JSON, download PDF.</p>
+          </div>
+        </div>
+        <div class="pill">Python • Flask</div>
+      </div>
+
+      <hr class="sep">
+
+      <form method="POST" id="planForm">
+        <div class="grid">
+
+          <!-- GOAL -->
+          <div class="field">
+            <div class="label">
+              <span>Goal</span>
+              <span class="hint">Fat loss or muscle</span>
+            </div>
+
+            <input type="hidden" name="goal" id="goalInput" value="muscle">
+
+            <div class="cselect" data-target="goalInput">
+              <button type="button" class="cselect-button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cselect-value">Muscle</span>
+                <span class="cselect-arrow"></span>
+              </button>
+
+              <div class="cselect-menu" role="listbox">
+                <div class="cselect-option" role="option" data-value="fat loss">
+                  <span>Fat Loss</span><span class="cselect-check">✓</span>
+                </div>
+                <div class="cselect-option active" role="option" data-value="muscle">
+                  <span>Muscle</span><span class="cselect-check">✓</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EXPERIENCE -->
+          <div class="field">
+            <div class="label">
+              <span>Experience</span>
+              <span class="hint">Beginner → Advanced</span>
+            </div>
+
+            <input type="hidden" name="level" id="levelInput" value="beginner">
+
+            <div class="cselect" data-target="levelInput">
+              <button type="button" class="cselect-button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cselect-value">Beginner</span>
+                <span class="cselect-arrow"></span>
+              </button>
+
+              <div class="cselect-menu" role="listbox">
+                <div class="cselect-option active" role="option" data-value="beginner">
+                  <span>Beginner</span><span class="cselect-check">✓</span>
+                </div>
+                <div class="cselect-option" role="option" data-value="intermediate">
+                  <span>Intermediate</span><span class="cselect-check">✓</span>
+                </div>
+                <div class="cselect-option" role="option" data-value="advanced">
+                  <span>Advanced</span><span class="cselect-check">✓</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EFFORT (RIR/RPE) -->
+          <div class="field">
+            <div class="label">
+              <span>Effort System</span>
+              <span class="hint">None / RIR / RPE</span>
+            </div>
+
+            <input type="hidden" name="effort" id="effortInput" value="rir">
+
+            <div class="cselect" data-target="effortInput">
+              <button type="button" class="cselect-button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cselect-value">RIR</span>
+                <span class="cselect-arrow"></span>
+              </button>
+
+              <div class="cselect-menu" role="listbox">
+                <div class="cselect-option" role="option" data-value="none">
+                  <span>None</span><span class="cselect-check">✓</span>
+                </div>
+                <div class="cselect-option active" role="option" data-value="rir">
+                  <span>RIR</span><span class="cselect-check">✓</span>
+                </div>
+                <div class="cselect-option" role="option" data-value="rpe">
+                  <span>RPE</span><span class="cselect-check">✓</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DAYS -->
+          <div class="field">
+            <div class="label">
+              <span>Days / week</span>
+              <span class="hint">1 to 7</span>
+            </div>
+            <input type="number" name="days" min="1" max="7" value="4" required />
+          </div>
+
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Generate Plan</button>
+          <div class="pill">PDF • JSON • Effort Targets</div>
+        </div>
+
+        <div class="footer">
+          Example: Muscle + Intermediate + 4 days + RIR → structured hypertrophy split.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Custom dropdown handler for all .cselect
+    (function() {
+      const selects = document.querySelectorAll(".cselect");
+
+      function closeAll(except = null) {
+        selects.forEach(s => {
+          if (s !== except) {
+            s.classList.remove("open");
+            const btn = s.querySelector(".cselect-button");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      function setValue(selectEl, value, labelText) {
+        const targetId = selectEl.getAttribute("data-target");
+        const hidden = document.getElementById(targetId);
+        if (hidden) hidden.value = value;
+
+        const valueSpan = selectEl.querySelector(".cselect-value");
+        if (valueSpan) valueSpan.textContent = labelText;
+
+        selectEl.querySelectorAll(".cselect-option").forEach(opt => {
+          opt.classList.toggle("active", opt.getAttribute("data-value") === value);
+        });
+      }
+
+      selects.forEach(selectEl => {
+        const btn = selectEl.querySelector(".cselect-button");
+        const options = Array.from(selectEl.querySelectorAll(".cselect-option"));
+
+        btn.addEventListener("click", () => {
+          const isOpen = selectEl.classList.contains("open");
+          closeAll(selectEl);
+          selectEl.classList.toggle("open", !isOpen);
+          btn.setAttribute("aria-expanded", String(!isOpen));
+        });
+
+        options.forEach(opt => {
+          opt.tabIndex = 0;
+          opt.addEventListener("click", () => {
+            const value = opt.getAttribute("data-value");
+            const labelText = opt.innerText.replace("✓", "").trim();
+            setValue(selectEl, value, labelText);
+            selectEl.classList.remove("open");
+            btn.setAttribute("aria-expanded", "false");
+          });
+        });
+
+        // Keyboard support
+        btn.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            closeAll(selectEl);
+            selectEl.classList.add("open");
+            btn.setAttribute("aria-expanded", "true");
+            options[0]?.focus();
+          }
+          if (e.key === "Escape") {
+            selectEl.classList.remove("open");
+            btn.setAttribute("aria-expanded", "false");
+          }
+        });
+
+        options.forEach((opt, i) => {
+          opt.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              options[Math.min(i + 1, options.length - 1)].focus();
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              options[Math.max(i - 1, 0)].focus();
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              opt.click();
+              btn.focus();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              selectEl.classList.remove("open");
+              btn.setAttribute("aria-expanded", "false");
+              btn.focus();
+            }
+          });
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".cselect")) closeAll();
+      });
+
+      window.addEventListener("scroll", () => closeAll(), true);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Plan</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <div class="orbs" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="orb"></div>
+      <div class="orb"></div>
+    </div>
+
+    <div class="card">
+      <div class="header">
+        <div class="brand">
+          <div class="logo"></div>
+          <div class="hgroup">
+            <h1>Your Workout Plan</h1>
+            <p>Custom Plan + Effort targets. Export to JSON or download as a PDF.</p>
+
+            <div class="badge-row">
+              <div class="badge">Goal: {{ goal }}</div>
+              <div class="badge">Level: {{ level }}</div>
+              <div class="badge">Days: {{ days }}</div>
+              <div class="badge">Effort: {{ effort.upper() }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="pill">Generated</div>
+      </div>
+
+      <hr class="sep">
+
+      <div class="day-grid">
+        {% for d in plan %}
+          <div class="day-card">
+            <div class="day-head">
+              <div class="day-title">
+                <b>Day {{ d.day_number }}</b>
+                <span>{{ d.theme }}</span>
+              </div>
+              <div class="day-pill">{{ d.theme }}</div>
+            </div>
+
+            <div class="ex-list">
+              {% for ex in d.exercises %}
+                <div class="ex-row">
+                  <div>
+                    <div class="ex-name">{{ ex.name }}</div>
+                    <div class="ex-sub">
+                      {{ ex.sets }} sets • {{ ex.reps }} reps
+                      {% if ex.effort %} • <b>{{ ex.effort }}</b>{% endif %}
+                    </div>
+                  </div>
+                  <div class="ex-tag">
+                    {{ ex.sets }} x {{ ex.reps }}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <hr class="sep">
+
+      <!-- Hidden plain text for clipboard -->
+      <pre id="planText" style="position:absolute; left:-9999px; top:-9999px;">{{ plan_text }}</pre>
+
+      <!-- Buttons -->
+      <div class="actions">
+        <a class="btn btn-primary" href="/">Generate Another</a>
+        <button class="btn btn-ghost" onclick="copyPlan()">Copy</button>
+
+        <!-- PDF download form -->
+        <form method="POST" action="/download-pdf" style="display:inline;">
+          <input type="hidden" name="goal" value="{{ goal }}">
+          <input type="hidden" name="level" value="{{ level }}">
+          <input type="hidden" name="days" value="{{ days }}">
+          <input type="hidden" name="effort" value="{{ effort }}">
+          <button class="btn btn-ghost" type="submit">Download PDF</button>
+        </form>
+
+        <!-- JSON export form -->
+        <form method="POST" action="/export-json" style="display:inline;">
+          <input type="hidden" name="goal" value="{{ goal }}">
+          <input type="hidden" name="level" value="{{ level }}">
+          <input type="hidden" name="days" value="{{ days }}">
+          <input type="hidden" name="effort" value="{{ effort }}">
+          <button class="btn btn-ghost" type="submit">Export JSON</button>
+        </form>
+      </div>
+
+      <div class="footer" id="copyStatus"></div>
+    </div>
+  </div>
+
+  <script>
+    function copyPlan() {
+      const text = document.getElementById("planText").innerText;
+      navigator.clipboard.writeText(text)
+        .then(() => document.getElementById("copyStatus").textContent = "✅ Copied to clipboard!")
+        .catch(() => document.getElementById("copyStatus").textContent = "❌ Copy failed. Select + copy manually.");
+    }
+  </script>
+</body>
+</html>
